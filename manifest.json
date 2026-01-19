@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Gradescope Notion Sync",
+  "version": "1.0",
+  "description": "Sync my Notion tracker with GradeScope assignments",
+  "content_scripts": [
+    {
+      "matches": ["https://www.gradescope.com/courses/*"],
+      "js": ["content.js"]
+    }
+  ],
+  "options_page": "options.html",
+  "permissions": ["storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://api.notion.com/v1/*"
+  ]
+}
