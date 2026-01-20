@@ -35,7 +35,22 @@ function getAssignmentDataFromElement(assignmentElement) {
 
   const title = titleElement.innerText.trim();
   const dueDate = dueDateTimeElement.getAttribute("datetime");
-  const status = statusElement.innerText.trim();
+
+  const scoreElement = statusElement.querySelector(".submissionStatus--score");
+  let points = undefined;
+  console.log(scoreElement)
+  if (scoreElement) {
+    const scoreText = scoreElement.innerText.trim();
+    const pointsMatch = scoreText.match(/([\d.]+) \/ ([\d.]+)/);
+    console.log(scoreText, pointsMatch)
+
+    if (pointsMatch) {
+      points = {
+        earned: parseFloat(pointsMatch[1]),
+        total: parseFloat(pointsMatch[2]),
+      };
+    }
+  }
 
   const linkElement = titleElement.querySelector("a");
   let assignmentId = null;
@@ -46,7 +61,7 @@ function getAssignmentDataFromElement(assignmentElement) {
   return {
     title,
     dueDate,
-    status,
+    points,
     assignmentId,
     assignmentElement,
   };
@@ -81,7 +96,52 @@ function checkConsistentData(gradescopeAssignment, notionAssignment) {
   return true;
 }
 
+function checkConsistentGrade(gradescopeAssignment, notionAssignment) {
+  const notionPointsPossible =
+    notionAssignment.properties["Points Possible"]?.number;
+  const notionPointsEarned =
+    notionAssignment.properties["Points Earned"]?.number;
+
+  if (!gradescopeAssignment.points) {
+    return "Good";
+  }
+
+  if (
+    gradescopeAssignment.points &&
+    !notionPointsPossible &&
+    !notionPointsEarned
+  ) {
+    return "NotExistent";
+  }
+
+  if (gradescopeAssignment.points?.total !== notionPointsPossible) {
+    return "Inconsistent";
+  }
+
+  if (gradescopeAssignment.points?.earned !== notionPointsEarned) {
+    return "Inconsistent";
+  }
+
+  return "Good";
+}
+
+async function updateNotionData(matchingNotionAssignment, assignment) {
+  return await chrome.runtime.sendMessage({
+    action: "updateNotionAssignment",
+    pageId: matchingNotionAssignment.id,
+    assignmentData: {
+      title: assignment.title,
+      dueDate: assignment.dueDate,
+
+      pointsPossible: assignment.points?.total,
+      pointsEarned: assignment.points?.earned,
+    },
+  });
+}
+
 async function run() {
+  console.log("Running Gradescope-Notion sync...");
+
   const classId = getClassIdFromUrl();
   if (!classId) {
     console.error("Class ID not found in URL");
@@ -93,18 +153,20 @@ async function run() {
     .map(getAssignmentDataFromElement)
     .filter((a) => a !== null);
 
-  const resp =
-    await chrome.runtime.sendMessage({
-      action: "fetchNotionData",
-      gradescopeClassId: classId,
-    });
+  const resp = await chrome.runtime.sendMessage({
+    action: "fetchNotionData",
+    gradescopeClassId: classId,
+  });
+
 
   if (!resp.data) {
-    alert(resp.error ?? "Failed to fetch Notion data")
-    console.error(resp)
+    alert(resp.error ?? "Failed to fetch Notion data");
+    console.error(resp);
     return;
   }
-  
+
+  console.log("Notion data fetched");
+
   const { notionClassId, notionAssignmentData } = resp.data;
 
   for (const assignment of assignments) {
@@ -135,20 +197,32 @@ async function run() {
         : "needs-update"
       : "not-in-notion";
 
-    if (state === "needs-update") {
-      button.innerText = "U";
-      button.style.backgroundColor = "orange";
+    const gradeState = matchingNotionAssignment
+      ? checkConsistentGrade(assignment, matchingNotionAssignment)
+      : null;
+
+      console.log(state, gradeState, assignment);
+      console.log(assignment)
+    if (
+      state === "needs-update" ||
+      ["Inconsistent", "NotExistent"].includes(gradeState)
+    ) {
+      if (state === "needs-update") {
+        button.innerText = "U";
+        button.style.backgroundColor = "orange";
+      } else if (gradeState === "Inconsistent") {
+        button.innerText = "UG";
+        button.style.backgroundColor = "yellow";
+      } else if (gradeState === "NotExistent") {
+        button.innerText = "AG";
+        button.style.backgroundColor = "teal";
+      }
+
       button.onclick = async () => {
-        const resp = await chrome.runtime.sendMessage({
-          action: "updateNotionAssignment",
-          pageId: matchingNotionAssignment.id,
-          assignmentData: {
-            title: assignment.title,
-            assignmentId: assignment.assignmentId,
-            dueDate: assignment.dueDate,
-            classNotionPageId: notionClassId,
-          },
-        });
+        const resp = await updateNotionData(
+          matchingNotionAssignment,
+          assignment,
+        );
 
         if (!resp.data) {
           alert(resp.error ?? "Failed to add to Notion");
@@ -177,7 +251,7 @@ async function run() {
             classNotionPageId: notionClassId,
           },
         });
-        
+
         if (!resp.data) {
           alert(resp.error ?? "Failed to add to Notion");
           console.error(resp);
@@ -214,8 +288,15 @@ function addFetchButton() {
   fetchButton.style.borderRadius = "4px";
   fetchButton.style.background = "#0957D0";
   fetchButton.style.color = "white";
+  fetchButton.style.cursor = "pointer";
+  fetchButton.style.border = "none";
+
+  fetchButton.disabled = false;
+  fetchButton.style.opacity = "1";
 
   fetchButton.onclick = () => {
+    fetchButton.disabled = true;
+    fetchButton.style.opacity = "0.5";
     run();
   };
 

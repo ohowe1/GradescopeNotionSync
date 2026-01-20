@@ -117,6 +117,45 @@ async function fetchNotionAssignmentsData(
   }
 }
 
+function constructNotionAssignmentProperties(assignmentData) {
+  const properties = {};
+
+  if (assignmentData.title !== undefined) {
+    properties.Name = {
+      title: [
+        {
+          text: {
+            content: assignmentData.title,
+          },
+        },
+      ],
+    };
+  }
+
+  if (assignmentData.dueDate !== undefined) {
+    properties["Due Date"] = {
+      type: "date",
+      date: {
+        start: new Date(assignmentData.dueDate).toISOString(),
+      },
+    };
+  }
+
+  if (assignmentData.pointsPossible !== undefined) {
+    properties["Points Possible"] = {
+      number: assignmentData.pointsPossible,
+    };
+  }
+
+  if (assignmentData.pointsEarned !== undefined) {
+    properties["Points Earned"] = {
+      number: assignmentData.pointsEarned,
+    };
+  }
+
+  return properties;
+}
+
 async function createNotionAssignment(
   notionApiKey,
   databaseId,
@@ -133,15 +172,7 @@ async function createNotionAssignment(
       data_source_id: databaseId,
     },
     properties: {
-      Name: {
-        title: [
-          {
-            text: {
-              content: assignmentData.title,
-            },
-          },
-        ],
-      },
+      ...constructNotionAssignmentProperties(assignmentData),
       Class: {
         relation: [
           {
@@ -157,12 +188,6 @@ async function createNotionAssignment(
             },
           },
         ],
-      },
-      "Due Date": {
-        type: "date",
-        date: {
-          start: new Date(assignmentData.dueDate).toISOString(),
-        },
       },
       Status: {
         status: {
@@ -201,23 +226,7 @@ async function updateNotionAssignment(notionApiKey, pageId, assignmentData) {
   myHeaders.append("Content-Type", "application/json");
 
   const requestBody = {
-    properties: {
-      Name: {
-        title: [
-          {
-            text: {
-              content: assignmentData.title,
-            },
-          },
-        ],
-      },
-      "Due Date": {
-        type: "date",
-        date: {
-          start: new Date(assignmentData.dueDate).toISOString(),
-        },
-      },
-    },
+    properties: constructNotionAssignmentProperties(assignmentData),
   };
 
   const requestOptions = {
