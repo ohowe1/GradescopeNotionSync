@@ -8,7 +8,6 @@ async function fetchNotionClassesData(
   myHeaders.append("Authorization", `Bearer ${notionApiKey}`);
   myHeaders.append("Content-Type", "application/json");
 
-  console.log(gradescopeClassId);
   const requestOptions = {
     method: "POST",
     headers: myHeaders,
@@ -49,7 +48,6 @@ async function fetchNotionClassId(
   const notionClassIdCache =
     (await chrome.storage.sync.get(["notionClassIdCache"]))
       .notionClassIdCahce ?? {};
-  console.log(notionClassIdCache);
 
   if (gradescopeClassId in notionClassIdCache) {
     return notionClassIdCache[gradescopeClassId];
@@ -209,7 +207,11 @@ async function createNotionAssignment(
       requestOptions,
     );
     const result = await response.json();
-    console.log(result);
+    console.info(result);
+
+    if (result.status === 400) {
+      return null;
+    }
 
     return result;
   } catch (error) {
@@ -241,6 +243,11 @@ async function updateNotionAssignment(notionApiKey, pageId, assignmentData) {
       requestOptions,
     );
     const result = await response.json();
+    console.info(result)
+    
+    if (result.status === 400) {
+      return null;
+    }
 
     return result;
   } catch (error) {

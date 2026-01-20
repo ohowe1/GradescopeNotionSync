@@ -38,11 +38,9 @@ function getAssignmentDataFromElement(assignmentElement) {
 
   const scoreElement = statusElement.querySelector(".submissionStatus--score");
   let points = undefined;
-  console.log(scoreElement)
   if (scoreElement) {
     const scoreText = scoreElement.innerText.trim();
     const pointsMatch = scoreText.match(/([\d.]+) \/ ([\d.]+)/);
-    console.log(scoreText, pointsMatch)
 
     if (pointsMatch) {
       points = {
@@ -56,6 +54,16 @@ function getAssignmentDataFromElement(assignmentElement) {
   let assignmentId = null;
   if (linkElement) {
     assignmentId = linkElement.href.match(/assignments\/(\d+)/)[1];
+  } else {
+    const buttonElement = titleElement.querySelector(
+      "button.js-submitAssignment",
+    );
+    if (buttonElement) {
+      assignmentId = buttonElement.getAttribute("data-assignment-id");
+    } else {
+      console.error("Assignment link/button not found", titleElement);
+      return null;
+    }
   }
 
   return {
@@ -158,7 +166,6 @@ async function run() {
     gradescopeClassId: classId,
   });
 
-
   if (!resp.data) {
     alert(resp.error ?? "Failed to fetch Notion data");
     console.error(resp);
@@ -201,8 +208,6 @@ async function run() {
       ? checkConsistentGrade(assignment, matchingNotionAssignment)
       : null;
 
-      console.log(state, gradeState, assignment);
-      console.log(assignment)
     if (
       state === "needs-update" ||
       ["Inconsistent", "NotExistent"].includes(gradeState)
@@ -240,8 +245,6 @@ async function run() {
       button.innerText = "A";
       button.style.backgroundColor = "blue";
       button.onclick = async () => {
-        console.log("Add", assignment.title);
-
         const resp = await chrome.runtime.sendMessage({
           action: "createNotionAssignment",
           assignmentData: {
