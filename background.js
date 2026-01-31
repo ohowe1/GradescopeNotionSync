@@ -47,7 +47,7 @@ async function fetchNotionClassId(
 ) {
   const notionClassIdCache =
     (await chrome.storage.sync.get(["notionClassIdCache"]))
-      .notionClassIdCahce ?? {};
+      .notionClassIdCache ?? {};
 
   if (gradescopeClassId in notionClassIdCache) {
     return notionClassIdCache[gradescopeClassId];
@@ -257,7 +257,7 @@ async function updateNotionAssignment(notionApiKey, pageId, assignmentData) {
   }
 }
 
-chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
+async function onMessage(request) {
   if (request.action === "fetchNotionData") {
     const {
       notionApiKey,
@@ -297,6 +297,8 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
       notionAssignmentsDataSourceId,
       classId,
     );
+
+    console.log("returning data")
 
     return {
       data: {
@@ -359,4 +361,13 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
       data: data,
     };
   }
+  console.error("Unknown action:", request.action);
+  return null;
+}
+
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  onMessage(request).then((response) => {
+    sendResponse(response);
+  });
+  return true; // Indicates that the response is sent asynchronously
 });
