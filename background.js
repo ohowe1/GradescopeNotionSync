@@ -98,6 +98,8 @@ async function fetchNotionAssignmentsData(
   searchParams.append("filter_properties", "Due Date");
   searchParams.append("filter_properties", "Name");
   searchParams.append("filter_properties", "Gradescope Assignment ID");
+  searchParams.append("filter_properties", "Points Possible");
+  searchParams.append("filter_properties", "Points Earned");
 
   try {
     const response = await fetch(
