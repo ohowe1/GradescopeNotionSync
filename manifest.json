@@ -9,12 +9,22 @@
       "js": ["content.js"]
     }
   ],
-  "options_page": "options.html",
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "permissions": ["storage"],
   "background": {
+    "scripts": ["background.js"],
     "service_worker": "background.js"
   },
   "host_permissions": [
     "https://api.notion.com/v1/*"
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gradescope-notion-sync@extension",
+      "strict_min_version": "127.0"
+    }
+  }
 }
